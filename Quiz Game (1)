@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz Game Maker</title>
+<style>
+  :root{--bg:#f3efff;--card:#ffffff;--ink:#2b2140;--muted:#7a6f96;--accent:#6d28d9;--accent2:#db2777;--line:#e2d9f7;--radius:18px}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:19px;line-height:1.5}
+  body.theme-party{--bg:#f3efff;--accent:#6d28d9;--accent2:#db2777;--line:#e2d9f7;--ink:#2b2140}
+  body.theme-holiday{--bg:#fdf3f3;--accent:#a61e2e;--accent2:#2e7d4f;--line:#f2d7d7;--ink:#402226}
+  body.theme-ocean{--bg:#eef7fb;--accent:#0369a1;--accent2:#0891b2;--line:#cfe8f3;--ink:#12303f}
+  body.theme-sunny{--bg:#fffbe8;--accent:#d97706;--accent2:#ea580c;--line:#f5e6bb;--ink:#4a3a10}
+  body.theme-forest{--bg:#f0f6ee;--accent:#2e7d4f;--accent2:#65a30d;--line:#d9ead3;--ink:#22391f}
+  body.theme-classic{--bg:#faf7f2;--accent:#6b4f2a;--accent2:#a67c52;--line:#e8ddcb;--ink:#33291d;font-family:Georgia,'Times New Roman',serif}
+  .wrap{max-width:760px;margin:0 auto;padding:16px 16px 90px}
+  h1{font-size:2.1rem;margin:.2em 0} h2{font-size:1.5rem} h3{font-size:1.2rem}
+  .btn{display:inline-block;background:var(--accent);color:#fff;border:0;border-radius:999px;padding:16px 26px;font-size:1.1rem;font-family:inherit;cursor:pointer;margin:6px 6px 6px 0;min-height:56px}
+  .btn.secondary{background:#fff;color:var(--accent);border:2px solid var(--accent)}
+  .btn.small{padding:10px 18px;font-size:1rem;min-height:48px}
+  .btn:disabled{opacity:.55}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin:16px 0;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+  label{display:block;font-weight:bold;margin:16px 0 6px}
+  input,textarea,select{width:100%;font-size:1.1rem;font-family:inherit;padding:14px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+  .muted{color:var(--muted)} .error{background:#fdecec;border:1px solid #f3b8b8;color:#8c1d1d;border-radius:12px;padding:14px;margin:12px 0}
+  .ok{background:#e9f6ec;border:1px solid #b7dfc0;color:#205c31;border-radius:12px;padding:14px;margin:12px 0}
+  .cover{text-align:center;border-radius:24px;padding:38px 22px;color:#fff;background:linear-gradient(150deg,var(--accent),var(--accent2));margin:16px 0}
+  .cover img{width:100%;max-height:340px;object-fit:cover;border-radius:16px;margin-bottom:18px}
+  .cover h1{font-size:2.5rem;margin:.1em 0}.cover p{font-size:1.25rem;margin:.3em 0}
+  .code{font-size:1.6rem;font-weight:bold;letter-spacing:.15em}
+  .templates{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin:14px 0}
+  .tpl{background:#fff;border:3px solid var(--line);border-radius:var(--radius);padding:18px;text-align:left;font-family:inherit;color:var(--ink);cursor:pointer;font-size:1.05rem;min-height:110px}
+  .tpl.on{border-color:var(--accent)}
+  .tpl .big{font-size:2rem;display:block}
+  .theme-pick{display:flex;flex-wrap:wrap;gap:10px}
+  .swatch{border:3px solid transparent;border-radius:14px;padding:14px 18px;cursor:pointer;font-family:inherit;font-size:1.05rem;color:#fff;min-height:56px}
+  .swatch.on{border-color:#222;outline:2px solid #fff}
+  .choice{display:block;width:100%;text-align:left;background:#fff;border:3px solid var(--line);border-radius:16px;padding:18px;margin:12px 0;font-size:1.2rem;font-family:inherit;color:var(--ink);cursor:pointer;min-height:64px}
+  .choice.right{border-color:#2e7d4f;background:#e9f6ec}
+  .choice.wrong{border-color:#c62828;background:#fdecec}
+  .choice.picked{border-color:var(--accent)}
+  .progress{height:14px;background:var(--line);border-radius:999px;overflow:hidden;margin:14px 0}
+  .progress div{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+  .qphoto{width:100%;max-height:360px;object-fit:cover;border-radius:16px;margin:10px 0}
+  .photo-preview{width:100%;max-height:280px;object-fit:cover;border-radius:14px;margin-top:10px}
+  table{width:100%;border-collapse:collapse;font-size:1.05rem}
+  td,th{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left}
+  .medal{font-size:1.3rem}
+  .qedit{border:2px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .hidden{display:none!important}
+  .big-result{text-align:center;font-size:1.35rem}
+  .big-result .score{font-size:3rem;font-weight:bold}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p class="muted">Loading the game…</p></div>
+<script>
+'use strict';
+var THEMES = [
+  {id:'party',   name:'Party Purple', css:'linear-gradient(150deg,#6d28d9,#db2777)'},
+  {id:'holiday', name:'Holiday',      css:'linear-gradient(150deg,#a61e2e,#2e7d4f)'},
+  {id:'ocean',   name:'Ocean',        css:'linear-gradient(150deg,#0369a1,#0891b2)'},
+  {id:'sunny',   name:'Sunny',        css:'linear-gradient(150deg,#d97706,#ea580c)'},
+  {id:'forest',  name:'Forest',       css:'linear-gradient(150deg,#2e7d4f,#65a30d)'},
+  {id:'classic', name:'Classic',      css:'linear-gradient(150deg,#6b4f2a,#a67c52)'}
+];
+function q(text, choices, correctIndex){ return {text:text, type:'mc', choices:choices, correctIndex:correctIndex}; }
+function tf(text, correctIndex){ return {text:text, type:'tf', choices:['True','False'], correctIndex:correctIndex}; }
+function wyr(text, a, tagA, b, tagB){ return {text:text, type:'mc', choices:[a,b], correctIndex:-1, choiceTags:[tagA,tagB]}; }
+var TEMPLATES = [
+  { id:'family-trivia', icon:'🏠', name:'Family Trivia', mode:'quiz', theme:'party',
+    title:'Our Family Trivia', subtitle:'How well do you know this family? Edit every question to make it yours!',
+    questions:[
+      q('What year did our family move into this house? (edit me!)', ['2010','2015','2020','We have always lived here'], 1),
+      q('Whose cooking is famous at family gatherings?', ['Grandma','Dad','The takeout place','Nobody will admit it'], 0),
+      q('What is our family\u2019s favorite vacation spot?', ['The beach','The mountains','Grandma\u2019s house','The couch'], 0),
+      tf('Someone in this family once locked the keys in the car on vacation.', 0),
+      q('What song always gets everyone singing?', ['Happy Birthday','The school fight song','A Christmas carol','The one from that movie'], 0),
+      q('Who is most likely to fall asleep during a movie?', ['Mom','Dad','The dog','All of the above'], 3)
+    ]},
+  { id:'know-me', icon:'💛', name:'How Well Do You Know Me?', mode:'quiz', theme:'sunny',
+    title:'How Well Do You Know Me?', subtitle:'Answer about ME — then share your score! Edit the questions and correct answers first.',
+    questions:[
+      q('What is my favorite food?', ['Pizza','Tacos','Sushi','Anything with cheese'], 0),
+      q('What would I pick for a perfect Saturday?', ['Sleeping in','A road trip','Working in the yard','A movie marathon'], 1),
+      q('What is my go-to drink?', ['Coffee','Sweet tea','Soda','Water, boring but true'], 0),
+      tf('I am a morning person.', 1),
+      q('Which pet would I choose?', ['Dog','Cat','Fish','A very low-maintenance rock'], 0),
+      q('What is my hidden talent?', ['Singing','Fixing things','Remembering birthdays','Napping anywhere'], 1)
+    ]},
+  { id:'office-fun', icon:'💼', name:'Coworker / Office Fun', mode:'quiz', theme:'ocean',
+    title:'Office Fun Quiz', subtitle:'For the break room. Edit the questions for your team!',
+    questions:[
+      q('What time does the coffee run out on a Monday?', ['8:05 AM','9:00 AM','It never survives Friday','There is always coffee'], 0),
+      q('Who is most likely to reply-all by accident?', ['The new person','The boss','Me','Nobody — we are professionals'], 2),
+      tf('The printer only breaks when you are in a hurry.', 0),
+      q('Best meeting snack?', ['Donuts','Fruit','Cookies','Anything free'], 3),
+      q('What does \u201cquick question\u201d usually mean?', ['30 seconds','10 minutes','A whole project','Run'], 1),
+      q('Friday at 4:59 PM, someone sends an email marked urgent. You\u2026', ['Answer it','Pretend you left','Cry a little','All of the above'], 3)
+    ]},
+  { id:'christmas', icon:'🎄', name:'Christmas / Holiday', mode:'quiz', theme:'holiday',
+    title:'Christmas Quiz', subtitle:'Cozy up and see who knows Christmas best!',
+    questions:[
+      q('How many reindeer pull Santa\u2019s sleigh (counting Rudolph)?', ['8','9','10','12'], 1),
+      q('In \u201cThe Twelve Days of Christmas,\u201d what is given on day five?', ['Five golden rings','Five calling birds','Five french hens','Five turtle doves'], 0),
+      tf('Candy canes were originally all white.', 0),
+      q('What do people traditionally put on top of a Christmas tree?', ['A star or angel','A stocking','Tinsel','A bow'], 0),
+      q('Which country started the tradition of putting up a Christmas tree?', ['England','Germany','Canada','Norway'], 1),
+      q('In the movie Elf, what is Buddy\u2019s favorite food group?', ['Candy','Candy canes','Candy corn','Syrup — all of the above, really'], 3)
+    ]},
+  { id:'this-or-that', icon:'🤔', name:'This or That / Would You Rather', mode:'personality', theme:'forest',
+    title:'This or That?', subtitle:'No wrong answers — find out what kind of person you are!',
+    resultMessages:{
+      'Adventurer':'🧭 You are an Adventurer! New places, new foods, new stories — you are in.',
+      'Homebody':'🏡 You are a Cozy Homebody! Home, snacks, and your favorite people — perfect.',
+      'Planner':'🗓️ You are a Planner! Lists, calendars, and everything in its place.',
+      'Free Spirit':'🎈 You are a Free Spirit! Plans are just suggestions, right?'
+    },
+    questions:[
+      wyr('Would you rather\u2026', 'Travel somewhere new', 'Adventurer', 'Stay home and relax', 'Homebody'),
+      wyr('Pick a Saturday:', 'Plans made a week ahead', 'Planner', 'See what the day brings', 'Free Spirit'),
+      wyr('At a restaurant, you\u2026', 'Try the weirdest thing on the menu', 'Adventurer', 'Order your usual favorite', 'Homebody'),
+      wyr('Your desk is\u2026', 'Neat, with everything labeled', 'Planner', 'A creative pile system', 'Free Spirit'),
+      wyr('Vacation style:', 'Packed itinerary, see it all', 'Adventurer', 'One spot, feet up, no schedule', 'Homebody'),
+      wyr('A surprise party for you?', 'Love it!', 'Free Spirit', 'Please warn me first', 'Planner')
+    ]},
+  { id:'blank', icon:'✏️', name:'Blank — Start From Scratch', mode:'quiz', theme:'classic',
+    title:'My Quiz', subtitle:'Add your own questions in the editor after creating.',
+    questions:[]}
+];
+var params = new URLSearchParams(location.search);
+var GAS = params.get('gas') || localStorage.getItem('quiz-gas') || '';
+if (params.get('gas')) localStorage.setItem('quiz-gas', GAS);
+var gameCode = (params.get('game') || '').toUpperCase();
+var state = { game:null, questions:[], leaderboard:[], pin:'', owner:null,
+              playerName:'', answers:{}, current:0, startedAt:0, lastResult:null };
+var app = document.getElementById('app');
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function api(payload){
+  if(!GAS) return Promise.reject(new Error('This page is not connected yet. Open it with the full link you were sent (it ends with ?gas=...).'));
+  return fetch(GAS,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(payload)})
+    .then(function(r){return r.json();})
+    .then(function(j){ if(!j.ok) throw new Error(j.error||'Something went wrong.'); return j; });
+}
+function applyTheme(t){ document.body.className = 'theme-' + (t||'party'); }
+function shareLink(){ return location.origin + location.pathname + '?gas=' + encodeURIComponent(GAS) + '&game=' + encodeURIComponent(gameCode); }
+function homeLink(){ return location.origin + location.pathname + '?gas=' + encodeURIComponent(GAS); }
+function pinKey(){ return 'quiz-pin-' + gameCode; }
+function busy(btn, label){ if(btn){ btn.disabled = true; btn.dataset.old = btn.textContent; btn.textContent = label || 'Working…'; } }
+function unbusy(btn){ if(btn){ btn.disabled = false; if(btn.dataset.old) btn.textContent = btn.dataset.old; } }
+function compressPhoto(file){
+  return new Promise(function(resolve,reject){
+    var img = new Image(), url = URL.createObjectURL(file);
+    img.onload = function(){
+      var max = 1400, scale = Math.min(1, max/Math.max(img.width,img.height));
+      var c = document.createElement('canvas');
+      c.width = Math.round(img.width*scale); c.height = Math.round(img.height*scale);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg',0.82));
+    };
+    img.onerror = function(){ reject(new Error('Could not read that photo.')); };
+    img.src = url;
+  });
+}
+function uploadPhoto(file){
+  return compressPhoto(file).then(function(dataUrl){
+    return api({action:'uploadPhoto', gameCode:gameCode, pin:state.pin, dataUrl:dataUrl});
+  });
+}
+function shareButtonsHtml(){
+  return '<div class="row"><button class="btn" id="copyLink">📋 Copy game link</button>' +
+    '<button class="btn secondary" id="nativeShare">📤 Share…</button></div>' +
+    '<p class="muted">Game code: <span class="code">' + esc(gameCode) + '</span><br>' +
+    'Anyone with the link can play — no account needed.</p><div id="shareMsg"></div>';
+}
+function wireShare(){
+  var copy = document.getElementById('copyLink'), nat = document.getElementById('nativeShare');
+  if(copy) copy.onclick = function(){
+    var done = function(){ document.getElementById('shareMsg').innerHTML = '<div class="ok">Link copied! Paste it into a text or email. 🎁</div>'; };
+    if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(shareLink()).then(done, function(){ prompt('Copy this link:', shareLink()); });
+    else prompt('Copy this link:', shareLink());
+  };
+  if(nat) nat.onclick = function(){
+    if(navigator.share) navigator.share({title: state.game ? state.game.title : 'Quiz Game', text:'Play my quiz game!', url: shareLink()}).catch(function(){});
+    else prompt('Copy this link:', shareLink());
+  };
+}
+function leaderboardHtml(board, mode){
+  if(!board || !board.length) return '<p class="muted">No players yet — be the first! 🎉</p>';
+  var medals = ['🥇','🥈','🥉'];
+  var rows = board.map(function(p, i){
+    var right = mode === 'personality' ? esc(p.resultLabel)
+      : '<b>' + p.score + '/' + p.total + '</b> (' + p.percent + '%)';
+    return '<tr><td class="medal">' + (medals[i] || (i+1) + '.') + '</td><td>' + esc(p.playerName) + '</td><td>' + right + '</td></tr>';
+  }).join('');
+  return '<table><tr><th></th><th>Player</th><th>' + (mode==='personality' ? 'Result' : 'Score') + '</th></tr>' + rows + '</table>';
+}
+/* ---------- screens: connect / home / create ---------- */
+function screenConnect(){
+  applyTheme('party');
+  app.innerHTML = '<div class="card"><h1>🎲 Quiz Game Maker</h1>' +
+    '<p>This page needs its connection link. Open the full link you were sent — it ends with <b>?gas=…</b></p>' +
+    '<label for="gas">Or paste the connection (deployment) link here</label>' +
+    '<input id="gas" placeholder="https://script.google.com/macros/s/…/exec">' +
+    '<p><button class="btn" id="go">Connect</button></p></div>';
+  document.getElementById('go').onclick = function(){
+    GAS = document.getElementById('gas').value.trim();
+    localStorage.setItem('quiz-gas', GAS); boot();
+  };
+}
+function screenHome(msg){
+  applyTheme('party');
+  app.innerHTML =
+    '<div class="cover"><h1>🎲 Quiz Game Maker</h1><p>Make a game. Send the link. Watch the leaderboard fill up!</p></div>' +
+    (msg ? '<div class="ok">' + esc(msg) + '</div>' : '') +
+    '<div class="card"><h2>▶️ Play a game</h2>' +
+    '<label for="code">Game code (from the link you were sent)</label>' +
+    '<input id="code" autocapitalize="characters" placeholder="e.g. ABC234">' +
+    '<p><button class="btn" id="playBtn">Open game</button></p></div>' +
+    '<div class="card"><h2>🎁 Make your own game</h2>' +
+    '<p>Pick a template to start from — every question is editable. You get your own game code, share link, and owner PIN. No account, nothing to install.</p>' +
+    '<div class="templates" id="tpls">' +
+      TEMPLATES.map(function(t, i){
+        return '<button class="tpl" data-i="' + i + '"><span class="big">' + t.icon + '</span><b>' + esc(t.name) + '</b><br><span class="muted">' +
+          (t.questions.length ? t.questions.length + ' starter questions' : 'Add your own questions') + '</span></button>';
+      }).join('') +
+    '</div><div id="createForm"></div></div>';
+  document.getElementById('playBtn').onclick = function(){
+    var c = document.getElementById('code').value.trim().toUpperCase();
+    if(!c){ alert('Type the game code first.'); return; }
+    gameCode = c; loadGame();
+  };
+  var tplBtns = app.querySelectorAll('.tpl');
+  tplBtns.forEach(function(b){
+    b.onclick = function(){
+      tplBtns.forEach(function(x){ x.classList.remove('on'); });
+      b.classList.add('on');
+      screenCreateForm(TEMPLATES[Number(b.dataset.i)]);
+    };
+  });
+}
+function screenCreateForm(tpl){
+  applyTheme(tpl.theme);
+  var el = document.getElementById('createForm');
+  el.innerHTML =
+    '<h3>' + tpl.icon + ' ' + esc(tpl.name) + '</h3>' +
+    '<label for="gTitle">Game title</label><input id="gTitle" value="' + esc(tpl.title) + '">' +
+    '<label for="gSub">Subtitle / instructions for players</label><input id="gSub" value="' + esc(tpl.subtitle) + '">' +
+    '<label>Cover color theme</label><div class="theme-pick" id="themePick">' +
+      THEMES.map(function(t){
+        return '<button class="swatch' + (t.id===tpl.theme?' on':'') + '" data-theme="' + t.id + '" style="background:' + t.css + '">' + esc(t.name) + '</button>';
+      }).join('') + '</div>' +
+    (tpl.mode === 'quiz'
+      ? '<label for="gFeedback">When do players see right/wrong?</label>' +
+        '<select id="gFeedback"><option value="immediate">Right away, after each question</option>' +
+        '<option value="end">At the end, with the score</option></select>'
+      : '<p class="muted">This is a personality game — no right or wrong answers, just a fun result at the end.</p>') +
+    '<label for="gPin">Owner PIN (protects editing — at least 4 characters, don\u2019t share it)</label>' +
+    '<input id="gPin" type="password" autocomplete="new-password" placeholder="Choose a PIN">' +
+    '<p><button class="btn" id="createBtn">🎉 Create my game</button></p><div id="createMsg"></div>';
+  var theme = tpl.theme;
+  el.querySelectorAll('.swatch').forEach(function(b){
+    b.onclick = function(){
+      el.querySelectorAll('.swatch').forEach(function(x){ x.classList.remove('on'); });
+      b.classList.add('on'); theme = b.dataset.theme; applyTheme(theme);
+    };
+  });
+  document.getElementById('createBtn').onclick = function(){
+    var btn = this;
+    var pin = document.getElementById('gPin').value.trim();
+    busy(btn, 'Creating…');
+    api({ action:'createGame',
+      title: document.getElementById('gTitle').value.trim(),
+      subtitle: document.getElementById('gSub').value.trim(),
+      theme: theme, templateId: tpl.id, mode: tpl.mode,
+      feedback: tpl.mode === 'quiz' ? document.getElementById('gFeedback').value : 'immediate',
+      pin: pin, questions: tpl.questions, resultMessages: tpl.resultMessages || {}
+    }).then(function(j){
+      gameCode = j.gameCode; state.pin = pin;
+      sessionStorage.setItem(pinKey(), pin);
+      history.replaceState(null, '', shareLink());
+      return loadGame('🎉 Your game is ready! Share the link below — and tap "Edit my game" to make the questions yours.');
+    }).catch(function(e){
+      unbusy(btn);
+      document.getElementById('createMsg').innerHTML = '<div class="error">' + esc(e.message) + '</div>';
+    });
+  };
+  el.scrollIntoView({behavior:'smooth'});
+}
+
+/* ---------- screens: lobby / play / result ---------- */
+function loadGame(msg){
+  app.innerHTML = '<p class="muted">Loading game…</p>';
+  return api({action:'getGame', gameCode:gameCode}).then(function(j){
+    state.game = j.game; state.questions = j.questions; state.leaderboard = j.leaderboard;
+    state.pin = sessionStorage.getItem(pinKey()) || state.pin || '';
+    applyTheme(j.game.theme);
+    screenLobby(msg);
+  }).catch(function(e){
+    screenHome();
+    app.insertAdjacentHTML('afterbegin', '<div class="error">' + esc(e.message) + '</div>');
+  });
+}
+function screenLobby(msg){
+  var g = state.game;
+  app.innerHTML =
+    (msg ? '<div class="ok">' + esc(msg) + '</div>' : '') +
+    '<div class="cover">' +
+      (g.coverPhotoUrl ? '<img src="' + esc(g.coverPhotoUrl) + '" alt="">' : '') +
+      '<h1>' + esc(g.title) + '</h1><p>' + esc(g.subtitle || '') + '</p>' +
+      '<p>' + state.questions.length + ' questions' + (g.mode==='personality' ? ' · no wrong answers!' : '') + '</p></div>' +
+    '<div class="card"><h2>▶️ Play</h2>' +
+    '<label for="pName">Your name (for the leaderboard)</label>' +
+    '<input id="pName" value="' + esc(state.playerName) + '" placeholder="e.g. Aunt Sue">' +
+    (state.questions.length
+      ? '<p><button class="btn" id="startBtn">Start playing</button></p>'
+      : '<p class="muted">This game has no questions yet. If it\u2019s yours, tap Edit my game below and add some!</p>') +
+    '</div>' +
+    '<div class="card"><h2>🏆 Leaderboard</h2>' + leaderboardHtml(state.leaderboard, g.mode) + '</div>' +
+    '<div class="card"><h2>💌 Share this game</h2>' + shareButtonsHtml() + '</div>' +
+    '<div class="card"><h2>✏️ Make it yours</h2>' +
+    '<p><button class="btn secondary" id="editBtn">Edit my game (owner PIN)</button> ' +
+    '<button class="btn secondary" id="ownBtn">🎁 Start my own game</button></p></div>';
+  wireShare();
+  var start = document.getElementById('startBtn');
+  if(start) start.onclick = function(){
+    state.playerName = document.getElementById('pName').value.trim();
+    if(!state.playerName){ alert('Type your name first so you show up on the leaderboard.'); return; }
+    state.answers = {}; state.current = 0; state.startedAt = Date.now();
+    screenQuestion();
+  };
+  document.getElementById('editBtn').onclick = screenOwnerGate;
+  document.getElementById('ownBtn').onclick = function(){ screenHome(); window.scrollTo(0,0); };
+}
+function screenQuestion(){
+  var g = state.game, i = state.current, total = state.questions.length;
+  if(i >= total) return submitPlay();
+  var ques = state.questions[i];
+  app.innerHTML =
+    '<p class="muted">Question ' + (i+1) + ' of ' + total + ' · ' + esc(g.title) + '</p>' +
+    '<div class="progress"><div style="width:' + Math.round(100*i/total) + '%"></div></div>' +
+    '<div class="card"><h2>' + esc(ques.text) + '</h2>' +
+    (ques.photoUrl ? '<img class="qphoto" src="' + esc(ques.photoUrl) + '" alt="">' : '') +
+    '<div id="choices">' + ques.choices.map(function(c, ci){
+      return '<button class="choice" data-ci="' + ci + '">' + esc(c) + '</button>';
+    }).join('') + '</div>' +
+    '<div id="feedback"></div>' +
+    '<p><button class="btn hidden" id="nextBtn">' + (i+1 < total ? 'Next question →' : 'See my result 🎉') + '</button></p></div>';
+  var answered = false;
+  app.querySelectorAll('.choice').forEach(function(b){
+    b.onclick = function(){
+      if(answered) return;
+      answered = true;
+      var ci = Number(b.dataset.ci);
+      state.answers[ques.questionId] = ci;
+      b.classList.add('picked');
+      var next = document.getElementById('nextBtn');
+      var fb = document.getElementById('feedback');
+      if(g.mode === 'personality' || g.feedback !== 'immediate'){
+        next.classList.remove('hidden');
+        return;
+      }
+      api({action:'checkAnswer', gameCode:gameCode, questionId:ques.questionId, choiceIndex:ci})
+        .then(function(j){
+          app.querySelectorAll('.choice').forEach(function(x){
+            if(Number(x.dataset.ci) === j.correctIndex) x.classList.add('right');
+          });
+          if(!j.correct) b.classList.add('wrong');
+          fb.innerHTML = j.correct
+            ? '<div class="ok">✅ Correct! Nice one.</div>'
+            : '<div class="error">❌ Not quite — the green one is correct.</div>';
+          next.classList.remove('hidden');
+        })
+        .catch(function(){ next.classList.remove('hidden'); });
+    };
+  });
+  document.getElementById('nextBtn').onclick = function(){
+    state.current++; screenQuestion();
+  };
+}
+function submitPlay(){
+  app.innerHTML = '<p class="muted">Scoring your game…</p>';
+  var answers = Object.keys(state.answers).map(function(id){
+    return {questionId:id, choiceIndex:state.answers[id]};
+  });
+  api({ action:'submitPlay', gameCode:gameCode, playerName:state.playerName,
+        answers:answers, durationSec: Math.round((Date.now()-state.startedAt)/1000) })
+    .then(function(j){
+      state.lastResult = j; state.leaderboard = j.leaderboard;
+      screenResult(j);
+    })
+    .catch(function(e){
+      app.innerHTML = '<div class="error">' + esc(e.message) + '</div>' +
+        '<p><button class="btn" onclick="screenLobby()">Back to game</button></p>';
+    });
+}
+function screenResult(j){
+  var g = state.game;
+  var review = '';
+  if(g.mode !== 'personality' && j.detail){
+    review = '<div class="card"><h2>📝 Answer review</h2>' + j.detail.map(function(d, i){
+      var ques = state.questions[i];
+      if(!ques) return '';
+      return '<p>' + (d.correct ? '✅' : '❌') + ' <b>' + esc(ques.text) + '</b><br>' +
+        '<span class="muted">Correct answer: ' + esc(ques.choices[d.correctIndex] || '') + '</span></p>';
+    }).join('') + '</div>';
+  }
+  app.innerHTML =
+    '<div class="cover big-result"><h1>' + (g.mode==='personality' ? '🎉 Your result' : '🎉 You scored') + '</h1>' +
+    (g.mode==='personality'
+      ? '<p style="font-size:1.5rem">' + esc(j.resultLabel) + '</p>'
+      : '<div class="score">' + j.score + ' / ' + j.total + '</div><p>' + j.percent + '% — ' + esc(j.resultLabel) + '</p>') +
+    '</div>' + review +
+    '<div class="card"><h2>🏆 Leaderboard</h2>' + leaderboardHtml(j.leaderboard, g.mode) + '</div>' +
+    '<div class="card"><h2>💌 Challenge someone</h2>' + shareButtonsHtml() +
+    '<p><button class="btn" id="againBtn">🔁 Play again</button> ' +
+    '<button class="btn secondary" id="ownBtn2">🎁 Make my own game</button></p></div>';
+  wireShare();
+  document.getElementById('againBtn').onclick = function(){ loadGame(); };
+  document.getElementById('ownBtn2').onclick = function(){ screenHome(); window.scrollTo(0,0); };
+}
+/* ---------- owner editor ---------- */
+function screenOwnerGate(){
+  if(state.pin) return loadOwner();
+  app.innerHTML = '<div class="card"><h2>🔐 Owner PIN</h2>' +
+    '<p>Enter the owner PIN for <b>' + esc(state.game.title) + '</b> to edit questions and see results.</p>' +
+    '<label for="pin">Owner PIN</label><input id="pin" type="password" autocomplete="current-password">' +
+    '<p><button class="btn" id="pinGo">Open editor</button> ' +
+    '<button class="btn secondary" id="pinBack">Back</button></p><div id="pinMsg"></div></div>';
+  document.getElementById('pinBack').onclick = function(){ screenLobby(); };
+  document.getElementById('pinGo').onclick = function(){
+    state.pin = document.getElementById('pin').value.trim();
+    loadOwner();
+  };
+}
+function loadOwner(){
+  app.innerHTML = '<p class="muted">Opening editor…</p>';
+  return api({action:'getOwner', gameCode:gameCode, pin:state.pin}).then(function(j){
+    sessionStorage.setItem(pinKey(), state.pin);
+    state.owner = j; state.game = j.game; state.leaderboard = j.leaderboard;
+    screenEditor();
+  }).catch(function(e){
+    state.pin = ''; sessionStorage.removeItem(pinKey());
+    screenOwnerGate();
+    document.getElementById('pinMsg').innerHTML = '<div class="error">' + esc(e.message) + '</div>';
+  });
+}
+function questionFormHtml(q, prefix, mode){
+  q = q || {text:'', type:'mc', choices:['','','',''], correctIndex:0, choiceTags:[], photoId:'', photoUrl:''};
+  var choices = q.choices.slice();
+  while(choices.length < 4) choices.push('');
+  var html = '<label>Question</label><textarea id="' + prefix + '-text" rows="2">' + esc(q.text) + '</textarea>' +
+    '<label>Type</label><select id="' + prefix + '-type">' +
+    '<option value="mc"' + (q.type!=='tf'?' selected':'') + '>Multiple choice (2–4 answers)</option>' +
+    '<option value="tf"' + (q.type==='tf'?' selected':'') + '>True / False</option></select>';
+  for(var i=0;i<4;i++){
+    html += '<label>Answer ' + (i+1) + (i>1 ? ' (optional)' : '') + '</label>' +
+      '<div class="row"><input id="' + prefix + '-choice-' + i + '" value="' + esc(choices[i]||'') + '" style="flex:1;min-width:200px">';
+    if(mode !== 'personality'){
+      html += '<label style="margin:0"><input type="radio" name="' + prefix + '-correct" value="' + i + '"' +
+        (Number(q.correctIndex)===i?' checked':'') + ' style="width:auto"> Correct</label>';
+    } else {
+      html += '<input id="' + prefix + '-tag-' + i + '" placeholder="Result tag, e.g. Adventurer" value="' +
+        esc((q.choiceTags||[])[i]||'') + '" style="flex:1;min-width:160px">';
+    }
+    html += '</div>';
+  }
+  html += '<label>Question photo (optional, from your phone)</label>' +
+    '<input type="file" id="' + prefix + '-photo" accept="image/*">' +
+    (q.photoUrl ? '<img class="photo-preview" src="' + esc(q.photoUrl) + '" alt="">' : '') +
+    '<input type="hidden" id="' + prefix + '-photoId" value="' + esc(q.photoId||'') + '">' +
+    '<p class="muted" id="' + prefix + '-photoStatus"></p>';
+  return html;
+}
+function readQuestionForm(prefix, mode){
+  var type = document.getElementById(prefix+'-type').value;
+  var choices = [], tags = [], correct = -1;
+  for(var i=0;i<4;i++){
+    var v = document.getElementById(prefix+'-choice-'+i).value.trim();
+    if(type === 'tf' && i > 1) continue;
+    if(!v) continue;
+    choices.push(v);
+    if(mode === 'personality') tags.push(document.getElementById(prefix+'-tag-'+i).value.trim());
+    else {
+      var radio = document.querySelector('input[name="' + prefix + '-correct"][value="' + i + '"]');
+      if(radio && radio.checked) correct = choices.length - 1;
+    }
+  }
+  if(type === 'tf'){ choices = ['True','False'];
+    var r0 = document.querySelector('input[name="' + prefix + '-correct"][value="0"]');
+    correct = (r0 && r0.checked) ? 0 : 1;
+  }
+  return { text: document.getElementById(prefix+'-text').value.trim(), type:type,
+           choices:choices, correctIndex:correct, choiceTags:tags,
+           photoId: document.getElementById(prefix+'-photoId').value };
+}
+function maybeUpload(prefix){
+  var input = document.getElementById(prefix+'-photo');
+  var status = document.getElementById(prefix+'-photoStatus');
+  if(!input.files || !input.files[0]) return Promise.resolve(document.getElementById(prefix+'-photoId').value);
+  status.textContent = 'Shrinking and uploading photo…';
+  return uploadPhoto(input.files[0]).then(function(j){
+    status.textContent = 'Photo saved ✓';
+    return j.photoId;
+  });
+}
+function screenEditor(msg){
+  var o = state.owner, g = o.game;
+  applyTheme(g.theme);
+  var statsById = {};
+  (o.questionStats||[]).forEach(function(s){ statsById[s.questionId] = s; });
+  app.innerHTML =
+    (msg ? '<div class="ok">' + esc(msg) + '</div>' : '') +
+    '<div class="card"><h2>✏️ Edit: ' + esc(g.title) + '</h2>' +
+    '<p class="muted">Game code <span class="code">' + esc(gameCode) + '</span> · ' +
+    o.playCount + ' plays' + (o.averagePercent!=null ? ' · average score ' + o.averagePercent + '%' : '') + '</p>' +
+    '<label for="eTitle">Title</label><input id="eTitle" value="' + esc(g.title) + '">' +
+    '<label for="eSub">Subtitle</label><input id="eSub" value="' + esc(g.subtitle||'') + '">' +
+    '<label>Cover color theme</label><div class="theme-pick" id="eThemes">' +
+      THEMES.map(function(t){
+        return '<button class="swatch' + (t.id===g.theme?' on':'') + '" data-theme="' + t.id + '" style="background:' + t.css + '">' + esc(t.name) + '</button>';
+      }).join('') + '</div>' +
+    (g.mode === 'quiz'
+      ? '<label for="eFeedback">Right/wrong feedback</label><select id="eFeedback">' +
+        '<option value="immediate"' + (g.feedback==='immediate'?' selected':'') + '>Right away, after each question</option>' +
+        '<option value="end"' + (g.feedback==='end'?' selected':'') + '>At the end, with the score</option></select>'
+      : '') +
+    '<label>Cover photo (optional)</label><input type="file" id="cover-photo" accept="image/*">' +
+    (g.coverPhotoUrl ? '<img class="photo-preview" src="' + esc(g.coverPhotoUrl) + '" alt="">' : '') +
+    '<input type="hidden" id="cover-photoId" value="' + esc(g.coverPhotoId||'') + '">' +
+    '<p class="muted" id="cover-photoStatus"></p>' +
+    '<p><button class="btn" id="saveGame">Save game settings</button></p></div>' +
+
+    '<div class="card"><h2>❓ Questions (' + o.questions.length + ')</h2>' +
+    (o.questions.length ? '' : '<p class="muted">No questions yet — add your first one below.</p>') +
+    o.questions.map(function(q, i){
+      var st = statsById[q.questionId];
+      return '<div class="qedit"><h3>' + (i+1) + '. ' + esc(q.text) + '</h3>' +
+        '<p class="muted">' + q.choices.map(function(c, ci){
+            return (g.mode!=='personality' && ci===Number(q.correctIndex) ? '✅ ' : '• ') + esc(c);
+          }).join('<br>') +
+          (st && st.answered ? '<br>Players got this right: ' + st.percentRight + '% (' + st.right + '/' + st.answered + ')' : '') +
+        '</p>' +
+        '<div class="row">' +
+        '<button class="btn small secondary" data-act="up" data-i="' + i + '">⬆ Move up</button>' +
+        '<button class="btn small secondary" data-act="down" data-i="' + i + '">⬇ Move down</button>' +
+        '<button class="btn small secondary" data-act="edit" data-i="' + i + '">✏️ Edit</button>' +
+        '<button class="btn small secondary" data-act="del" data-i="' + i + '">🗑 Delete</button></div>' +
+        '<div id="edit-' + i + '"></div></div>';
+    }).join('') +
+    '<h3>➕ Add a question</h3>' + questionFormHtml(null, 'new', g.mode) +
+    '<p><button class="btn" id="addQ">Add question</button></p><div id="qMsg"></div></div>' +
+
+    '<div class="card"><h2>🏆 Leaderboard & results</h2>' + leaderboardHtml(o.leaderboard, g.mode) +
+    '<p><button class="btn secondary" id="resetBtn">Reset leaderboard</button></p></div>' +
+    '<div class="card"><h2>💌 Share</h2>' + shareButtonsHtml() +
+    '<p><button class="btn secondary" id="backBtn">← Back to game</button></p></div>';
+  wireShare();
+  var theme = g.theme;
+  app.querySelectorAll('#eThemes .swatch').forEach(function(b){
+    b.onclick = function(){
+      app.querySelectorAll('#eThemes .swatch').forEach(function(x){ x.classList.remove('on'); });
+      b.classList.add('on'); theme = b.dataset.theme; applyTheme(theme);
+    };
+  });
+  document.getElementById('saveGame').onclick = function(){
+    var btn = this; busy(btn, 'Saving…');
+    maybeUpload('cover').then(function(photoId){
+      return api({ action:'updateGame', gameCode:gameCode, pin:state.pin,
+        title: document.getElementById('eTitle').value.trim(),
+        subtitle: document.getElementById('eSub').value.trim(),
+        theme: theme, coverPhotoId: photoId,
+        feedback: g.mode==='quiz' ? document.getElementById('eFeedback').value : 'immediate' });
+    }).then(function(){ return loadOwner(); })
+      .catch(function(e){ unbusy(btn); alert(e.message); });
+  };
+  document.getElementById('addQ').onclick = function(){
+    var btn = this; busy(btn, 'Adding…');
+    maybeUpload('new').then(function(photoId){
+      var ques = readQuestionForm('new', g.mode); ques.photoId = photoId;
+      return api({action:'addQuestion', gameCode:gameCode, pin:state.pin, question:ques});
+    }).then(function(){ return loadOwner(); })
+      .catch(function(e){
+        unbusy(btn);
+        document.getElementById('qMsg').innerHTML = '<div class="error">' + esc(e.message) + '</div>';
+      });
+  };
+  app.querySelectorAll('[data-act]').forEach(function(b){
+    b.onclick = function(){
+      var i = Number(b.dataset.i), act = b.dataset.act, ques = o.questions[i];
+      if(act === 'del'){
+        if(!confirm('Delete this question?')) return;
+        api({action:'deleteQuestion', gameCode:gameCode, pin:state.pin, questionId:ques.questionId})
+          .then(loadOwner).catch(function(e){ alert(e.message); });
+      } else if(act === 'up' || act === 'down'){
+        var ids = o.questions.map(function(x){ return x.questionId; });
+        var j = act === 'up' ? i-1 : i+1;
+        if(j < 0 || j >= ids.length) return;
+        var tmp = ids[i]; ids[i] = ids[j]; ids[j] = tmp;
+        api({action:'reorderQuestions', gameCode:gameCode, pin:state.pin, questionIds:ids})
+          .then(loadOwner).catch(function(e){ alert(e.message); });
+      } else if(act === 'edit'){
+        var host = document.getElementById('edit-' + i);
+        host.innerHTML = questionFormHtml(ques, 'edit' + i, g.mode) +
+          '<p><button class="btn small" id="save-' + i + '">Save question</button></p>';
+        document.getElementById('save-' + i).onclick = function(){
+          var btn = this; busy(btn, 'Saving…');
+          maybeUpload('edit' + i).then(function(photoId){
+            var q2 = readQuestionForm('edit' + i, g.mode); q2.photoId = photoId;
+            return api({action:'updateQuestion', gameCode:gameCode, pin:state.pin,
+                        questionId:ques.questionId, question:q2});
+          }).then(loadOwner).catch(function(e){ unbusy(btn); alert(e.message); });
+        };
+        host.scrollIntoView({behavior:'smooth'});
+      }
+    };
+  });
+  document.getElementById('resetBtn').onclick = function(){
+    if(!confirm('Clear the leaderboard and all player results for this game?')) return;
+    api({action:'resetLeaderboard', gameCode:gameCode, pin:state.pin})
+      .then(loadOwner).catch(function(e){ alert(e.message); });
+  };
+  document.getElementById('backBtn').onclick = function(){ loadGame(); };
+}
+
+/* ---------- boot ---------- */
+function boot(){
+  if(!GAS) return screenConnect();
+  if(gameCode) loadGame();
+  else screenHome();
+}
+boot();
+</script>
+</body>
+</html>
